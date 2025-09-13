@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Enhanced Tree Traversal Visualizer</title>
+<style>
+body {
+  font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+  min-height:100vh;
+  padding:20px; color:#333;
+}
+.container {
+  max-width:1400px; margin:0 auto;
+  background:rgba(255,255,255,0.8);
+  border-radius:22px; padding:32px 24px 24px 24px;
+  box-shadow:0 20px 40px 0 #0001, 0 0 0 1px #b6afe014;
+  backdrop-filter:blur(11px);
+}
+h1 {
+  text-align:center;
+  color:#38436e;
+  margin-bottom:28px;
+  font-size:2.6em;
+  font-family: 'Segoe UI', SegoeUI-Bold, Arial;
+  font-weight:900;
+  background:linear-gradient(90deg,#00c6ff,#7f53ac,#ff6b6b,#ffd700,#40ffce);
+  -webkit-background-clip: text; color:transparent;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing:.04em;
+  text-shadow:2px 3px 20px #2c40870a;
+}
+.input-section { text-align:center; margin-bottom:22px; }
+.input-section input {
+  padding:12px 16px; font-size:1em; width:320px;
+  border-radius:11px; border:1.5px solid #7773;
+  margin-right:10px;
+  background:#fff6;box-shadow:0 2px 12px #b6afe033;
+  outline: none;
+  transition: border .15s;
+}
+.input-section input:focus { border-color: #764ba2; }
+.input-section button {
+  padding:12px 16px; border:none; border-radius:11px; cursor:pointer; font-weight:800; margin-right:8px;
+  letter-spacing:.03em;
+  font-size:1.03em; box-shadow:0 1px 5px #00c6ff06;
+}
+.build-btn { background:linear-gradient(90deg,#2fd7be 30%,#42e695 90%); color:#203527;}
+.clear-btn { background:linear-gradient(90deg,#ff6b6b,#ffcc70 90%); color:#633707; }
+.speed-control { text-align:center; margin-bottom:20px; }
+.speed-slider { width:200px; margin:0 10px; accent-color:#0072ff; }
+.controls { display:flex; justify-content:space-around; gap:15px; flex-wrap:wrap; margin-bottom:20px; }
+.control-section { margin-bottom:10px; text-align:center;}
+.control-section button {
+  margin:8px 4px; padding:10px 14px; border-radius:8px; border:none; cursor:pointer;
+  font-weight:700; letter-spacing:.02em;
+  font-size:1rem; box-shadow:0 1px 3px #ff98002a;
+}
+.recursive-btn { background:linear-gradient(90deg,#ff9800 50%,#ffd16a 95%); color:#fff; }
+.iterative-btn { background:linear-gradient(90deg,#2196F3,#7f53ac 90%); color:#fff; }
+.tree-container { position:relative; margin-bottom:20px; min-height:300px; }
+.tree-canvas {
+  width:100%; min-width:340px; height:400px;
+  border:1.5px solid #9fa7cf6c; border-radius:18px;
+  background:linear-gradient(135deg,#f9f9f9,#ddeafe 100%);
+  box-shadow:0 8px 40px #00c6ff14;
+  display:block;
+  transition: background 0.2s;
+}
+.empty-tree {
+  text-align:center; padding:50px; color:#999;
+  font-size:1.3em; position:absolute; width:100%; top:0; left:0;
+}
+.visualization-container { display:flex; justify-content:space-around; gap: 20px; flex-wrap:wrap; margin-bottom:20px;}
+.stack-viz, .queue-viz {
+  background:rgba(65,206,244,0.08); border-radius:13px;
+  padding:12px; width:47%; min-width:240px; min-height:120px; margin-bottom:12px;
+  border:1.5px solid #78caf764;
+  box-shadow:0 1.5px 3px #00e6f627;
+}
+.stack-content,.queue-content {
+  min-height:46px; font-family:monospace;
+  margin-top:8px; font-size:1.13em;
+  border-radius:7px;
+  padding:5px 7px;
+}
+.stack-content { background:linear-gradient(90deg,#c8f4ff55 25%,#cff4cf16 100%) }
+.queue-content { background:linear-gradient(90deg,#bcbbfa33 10%,#feffc938 100%) }
+
+.output {
+  background:linear-gradient(90deg,#f8fcff 80%,#e8fafe 100%);
+  padding:13px 9px 13px 25px; border-radius:13px; margin-bottom:20px;
+  font-family:monospace; min-height:48px; font-size:1.3em;
+  border-left:6px solid #42e695;
+  box-shadow:0 0 0 1.5px #40ffce66;
+}
+.comparison-table table { width:100%; border-collapse:collapse; margin-bottom:20px; }
+.comparison-table th, .comparison-table td { border:1px solid #ccc; padding:8px; text-align:center; background:#fffbe7e7 }
+.progress-indicator { position:absolute; top:10px; right:10px; background:rgba(85,74,128,0.62); color:white; padding:6px 14px; border-radius:11px; display:none; letter-spacing:.07em; font-size:1.05em;}
+.progress-indicator.show { display:block; }
+
+svg .glow-node {
+  stroke: #ff6b6b !important;
+  stroke-width: 5px !important;
+  filter: drop-shadow(0 0 18px #ff6b6bcc);
+  animation: nodePulse 0.6s cubic-bezier(.5,.2,.6,2) infinite alternate;
+  transition: stroke 0.2s, filter 0.2s;
+}
+@keyframes nodePulse {
+  from { stroke-width: 7px; filter: drop-shadow(0 0 22px #ff6b6b); }
+  to { stroke-width: 13px; filter: drop-shadow(0 0 8px #ffae6b); }
+}
+svg .traversed-node {
+  stroke: #33eaff !important;
+  stroke-width: 4px !important;
+  filter: drop-shadow(0 0 7px #40ffce77);
+  transition: stroke 0.2s, filter 0.2s;
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🌳 Enhanced Tree Traversal Visualizer</h1>
+<div class="input-section">
+  <input id="treeInput" type="text" placeholder="Enter nodes (e.g., 1 2 3 4 5 6 7)" value="1 2 3 4 5 6 7">
+  <button class="build-btn" onclick="buildTree()" id="buildBtn">🏗 Build Tree</button>
+  <button class="clear-btn" onclick="clearAll()">🗑 Clear All</button>
+</div>
+<div class="speed-control">
+  <span>Animation Speed:</span>
+  <input type="range" class="speed-slider" id="speedSlider" min="0.5" max="3" value="1" step="0.1">
+  <span id="speedValue">1x</span>
+</div>
+<div class="controls">
+  <div class="control-section">
+    <h3>🔄 Recursive Traversals</h3>
+    <button class="recursive-btn" onclick="startTraversal('inorder', true)">Inorder</button>
+    <button class="recursive-btn" onclick="startTraversal('preorder', true)">Preorder</button>
+    <button class="recursive-btn" onclick="startTraversal('postorder', true)">Postorder</button>
+  </div>
+  <div class="control-section">
+    <h3>⚙ Iterative Traversals</h3>
+    <button class="iterative-btn" onclick="startTraversal('inorder', false)">Inorder</button>
+    <button class="iterative-btn" onclick="startTraversal('preorder', false)">Preorder</button>
+    <button class="iterative-btn" onclick="startTraversal('postorder', false)">Postorder</button>
+    <button class="iterative-btn" onclick="startTraversal('levelorder', false)">Level Order</button>
+  </div>
+</div>
+<div class="tree-container">
+  <div class="progress-indicator" id="progressIndicator"></div>
+  <svg class="tree-canvas" id="treeCanvas"></svg>
+  <div class="empty-tree" id="emptyTree">Enter node values and click "Build Tree" to visualize!</div>
+</div>
+<div class="visualization-container">
+  <div class="stack-viz">
+    <h4>📚 Stack State</h4>
+    <div class="stack-content" id="stackContent">Stack operations will appear here</div>
+  </div>
+  <div class="queue-viz">
+    <h4>🚶 Queue State</h4>
+    <div class="queue-content" id="queueContent">Queue operations will appear here</div>
+  </div>
+</div>
+<div class="output" id="output">Traversal results will appear here...</div>
+<div class="comparison-table">
+  <h3 style="text-align:center; margin-bottom:20px;">📊 Traversal Comparison</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Traversal Type</th><th>Order</th><th>Use Cases</th><th>Time Complexity</th><th>Space Complexity</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Preorder</strong></td><td>Root → Left → Right</td><td>Tree copying, expression trees</td><td>O(n)</td><td>O(h) recursive, O(h) iterative</td></tr>
+      <tr><td><strong>Inorder</strong></td><td>Left → Root → Right</td><td>BST sorted output, expression evaluation</td><td>O(n)</td><td>O(h) recursive, O(h) iterative</td></tr>
+      <tr><td><strong>Postorder</strong></td><td>Left → Right → Root</td><td>Tree deletion, directory size calculation</td><td>O(n)</td><td>O(h) recursive, O(h) iterative</td></tr>
+      <tr><td><strong>Level Order</strong></td><td>Level by level (BFS)</td><td>Level printing, shortest path</td><td>O(n)</td><td>O(w)</td></tr>
+    </tbody>
+  </table>
+</div>
+<script>
+class TreeNode {
+  constructor(val){
+    this.val = val;
+    this.left = null; this.right = null;
+    this.x = 0; this.y = 0;
+    this.id = TreeNode.globalId++;
+  }
+}
+TreeNode.globalId = 0;
+
+let root = null;
+let animationSpeed = 1;
+
+document.getElementById('speedSlider').addEventListener('input', function(){
+  animationSpeed = parseFloat(this.value);
+  document.getElementById('speedValue').textContent = `${animationSpeed}x`;
+});
+function clearAll(){
+  root = null;
+  document.getElementById('treeCanvas').innerHTML = '';
+  document.getElementById('output').textContent = "Traversal results will appear here...";
+  document.getElementById('emptyTree').style.display = 'block';
+  document.getElementById('stackContent').textContent = "Stack operations will appear here";
+  document.getElementById('queueContent').textContent = "Queue operations will appear here";
+  TreeNode.globalId = 0;
+}
+function buildTree(){
+  const input = document.getElementById("treeInput").value.trim();
+  if(!input){ alert("Please enter node values!"); return; }
+  const values = input.split(/\s+/);
+  const nodes = values.map(v => v.toLowerCase() === "null" ? null : new TreeNode(v));
+  if(nodes.length===0 || nodes[0]===null){ clearAll(); return; }
+  root = nodes[0];
+  const queue = [root]; let i = 1;
+  while(queue.length > 0 && i < nodes.length){
+    const current = queue.shift();
+    if(i < nodes.length){ current.left = nodes[i]; if(current.left) queue.push(current.left); i++; }
+    if(i < nodes.length){ current.right = nodes[i]; if(current.right) queue.push(current.right); i++; }
+  }
+  document.getElementById('emptyTree').style.display='none';
+  document.getElementById('output').textContent = "Tree built successfully! Select a traversal method to see it.";
+  drawBinaryTree(root, null, []);
+}
+function drawBinaryTree(root, highlightId = null, traversedIds= []){
+  const svg = document.getElementById('treeCanvas'); svg.innerHTML = '';
+  if(!root) return;
+  const levels = [];
+  function traverse(node, depth, pos) {
+    if(!node) return;
+    if(!levels[depth]) levels[depth] = [];
+    levels[depth].push(node);
+    traverse(node.left, depth+1, pos*2);
+    traverse(node.right, depth+1, pos*2+1);
+  }
+  traverse(root, 0, 0);
+
+  let maxLevel = levels.length-1,
+      nodeRadius = 22, nodeGapY = 80,
+      width = Math.max(340, Math.pow(2, maxLevel)*60 + 30),
+      height = 58 + nodeGapY*levels.length;
+  svg.setAttribute('width', width);
+  svg.setAttribute('height', height);
+
+  function setPositions(node, depth, x, y, range) {
+    if(!node) return;
+    node.x = x; node.y = y;
+    let gap = range/2;
+    setPositions(node.left, depth+1, x-gap, y+nodeGapY, gap/1.5);
+    setPositions(node.right, depth+1, x+gap, y+nodeGapY, gap/1.5);
+  }
+  setPositions(root,0, width/2, 45, width/2.5);
+
+  // Draw edges
+  function drawEdges(node){
+    if(!node) return;
+    if(node.left){
+      svg.innerHTML += `<line x1="${node.x}" y1="${node.y}" x2="${node.left.x}" y2="${node.left.y}" stroke="#b5b6be" stroke-width="2" />`;
+      drawEdges(node.left);
+    }
+    if(node.right){
+      svg.innerHTML += `<line x1="${node.x}" y1="${node.y}" x2="${node.right.x}" y2="${node.right.y}" stroke="#b5b6be" stroke-width="2" />`;
+      drawEdges(node.right);
+    }
+  }
+  drawEdges(root);
+
+  // Draw nodes
+  function drawNodes(node){
+    if(!node) return;
+    let isHighlight = highlightId !== null && node.id === highlightId,
+        isTraversed = traversedIds && traversedIds.includes(node.id);
+    svg.innerHTML += `
+      <g>
+        <circle cx="${node.x}" cy="${node.y}" r="${nodeRadius}" fill="#667eea"
+          class="${isHighlight ? 'glow-node' : isTraversed ? 'traversed-node' : ''}" stroke="#444" stroke-width="2" data-nodeid="${node.id}" />
+        <text x="${node.x}" y="${node.y+6}" text-anchor="middle" fill="#fff" font-size="1.32em" font-weight="bold">${node.val}</text>
+      </g>`;
+    drawNodes(node.left); drawNodes(node.right);
+  }
+  drawNodes(root);
+}
+function setStack(stack){
+  let html = 'Stack: [';
+  if(stack.length)
+    html += stack.map(n=>`<span style="font-weight:bold;color:#ff9800;margin-right:2px">${n.val}</span>`).join(', ');
+  html += ']';
+  document.getElementById('stackContent').innerHTML = html.replace(/,\s*\]/,"]");
+}
+function setQueue(queue){
+  let html = 'Queue: [';
+  if(queue.length)
+    html += queue.map(n=>`<span style="font-weight:bold;color:#2196f3;margin-right:2px">${n.val}</span>`).join(', ');
+  html += ']';
+  document.getElementById('queueContent').innerHTML = html.replace(/,\s*\]/,"]");
+}
+function clearHighlights(){ setStack([]); setQueue([]); drawBinaryTree(root); }
+
+async function startTraversal(type, recursive){
+  if(!root){ alert("Build the tree first!"); return; }
+  clearHighlights();
+  let result = [], steps = [], traversedIds = [];
+  setStack([]); setQueue([]);
+  document.getElementById('progressIndicator').classList.remove('show');
+  document.getElementById('output').innerHTML = `<span style="color:#888">Traversal in progress...</span>`;
+
+  switch(type){
+    case 'inorder': recursive ? inorderRecAnimated(root,result,steps,traversedIds) : inorderIterAnimated(root,result,steps,traversedIds); break;
+    case 'preorder': recursive ? preorderRecAnimated(root,result,steps,traversedIds) : preorderIterAnimated(root,result,steps,traversedIds); break;
+    case 'postorder': recursive ? postorderRecAnimated(root,result,steps,traversedIds) : postorderIterAnimated(root,result,steps,traversedIds); break;
+    case 'levelorder': levelOrderAnimated(root, result, steps, traversedIds); break;
+  }
+  await playSteps(steps);
+  drawBinaryTree(root, null, traversedIds);
+  let final = '';
+  for(let i=0;i<result.length;++i){
+    final += `<span style="color:#42e695;font-weight:bold">${result[i]}</span>`;
+    if(i<result.length-1) final += `<span style="color:#aaa;font-weight:bold"> → </span>`;
+  }
+  document.getElementById('output').innerHTML = `<b>${capitalize(type)}:</b> ${final}`;
+}
+
+// Animated Traversals (each step: highlight current node, show stack/queue, result grows)
+// --- Recursive ---
+function inorderRecAnimated(node, res, steps, traversed){
+  if(!node) return;
+  inorderRecAnimated(node.left, res, steps, traversed);
+  steps.push({highlight: node.id, stack: [], queue: [], result: [...res, node.val], traversed: [...traversed, node.id]});
+  res.push(node.val); traversed.push(node.id);
+  inorderRecAnimated(node.right, res, steps, traversed);
+}
+function preorderRecAnimated(node, res, steps, traversed){
+  if(!node) return;
+  steps.push({highlight: node.id, stack: [], queue: [], result: [...res, node.val], traversed: [...traversed, node.id]});
+  res.push(node.val); traversed.push(node.id);
+  preorderRecAnimated(node.left, res, steps, traversed);
+  preorderRecAnimated(node.right, res, steps, traversed);
+}
+function postorderRecAnimated(node, res, steps, traversed){
+  if(!node) return;
+  postorderRecAnimated(node.left, res, steps, traversed);
+  postorderRecAnimated(node.right, res, steps, traversed);
+  steps.push({highlight: node.id, stack: [], queue: [], result: [...res, node.val], traversed: [...traversed, node.id]});
+  res.push(node.val); traversed.push(node.id);
+}
+
+// --- Iterative ---
+function inorderIterAnimated(root, res, steps, traversed){
+  const stack=[]; let curr=root;
+  setStack(stack);
+  while(curr || stack.length>0){
+    while(curr){
+      stack.push(curr); setStack(stack);
+      steps.push({highlight: curr.id, stack: [...stack], queue: [], result: [...res], traversed: [...traversed]});
+      curr=curr.left;
+    }
+    
+    curr=stack.pop(); setStack(stack);
+    steps.push({highlight: curr.id, stack: [...stack], queue: [], result: [...res, curr.val], traversed: [...traversed, curr.id]});
+    res.push(curr.val); traversed.push(curr.id);
+    curr=curr.right;
+  }
+}
+function preorderIterAnimated(root, res, steps, traversed){
+  if(!root) return;
+  const stack=[root]; setStack(stack);
+  while(stack.length>0){
+    const node=stack.pop(); setStack(stack);
+    steps.push({highlight: node.id, stack: [...stack], queue: [], result: [...res, node.val], traversed: [...traversed, node.id]});
+    res.push(node.val); traversed.push(node.id);
+    if(node.right) stack.push(node.right); setStack(stack);
+    if(node.left) stack.push(node.left); setStack(stack);
+  }
+}
+function postorderIterAnimated(root, res, steps, traversed){
+  if(!root) return;
+  const s1=[root], s2=[]; setStack(s1);
+  while(s1.length>0){
+    const node=s1.pop();
+    setStack(s1);
+    s2.push(node);
+    steps.push({highlight: node.id, stack: [...s1], queue: [], result: [...res], traversed: [...traversed]});
+    if(node.left) s1.push(node.left);
+    if(node.right) s1.push(node.right);
+  }
+  while(s2.length>0){
+    const n = s2.pop();
+    steps.push({highlight: n.id, stack: [], queue: [], result: [...res, n.val], traversed: [...traversed, n.id]});
+    res.push(n.val); traversed.push(n.id);
+  }
+}
+function levelOrderAnimated(root, res, steps, traversed){
+  if(!root) return;
+  const q=[root];
+  setQueue(q);
+  while(q.length>0){
+    const node=q.shift(); setQueue(q);
+    steps.push({highlight: node.id, stack: [], queue: [...q], result: [...res, node.val], traversed: [...traversed, node.id]});
+    res.push(node.val); traversed.push(node.id);
+    if(node.left) q.push(node.left); setQueue(q);
+    if(node.right) q.push(node.right); setQueue(q);
+  }
+}
+// Step Animation
+function delay(ms){ return new Promise(res=>setTimeout(res, ms)); }
+async function playSteps(steps){
+  let traversedSoFar = [];
+  for(let i=0;i<steps.length;i++){
+    const step = steps[i];
+    drawBinaryTree(root, step.highlight, step.traversed);
+    setStack(step.stack); setQueue(step.queue);
+
+    // Animated output: result grows/updates per step
+    let preview='';
+    for(let j=0;j<step.result.length;++j){
+      preview += `<span style="color:#42e695;font-weight:bold">${step.result[j]}</span>`;
+      if(j < step.result.length-1) preview += `<span style="color:#aaa;font-weight:bold"> → </span>`;
+    }
+    document.getElementById('output').innerHTML = `<b>Traversal:</b> ${preview}`;
+    await delay(500/animationSpeed);
+  }
+  drawBinaryTree(root, null, steps.length?steps[steps.length-1].traversed:[]);
+}
+function capitalize(str){return str.charAt(0).toUpperCase()+str.slice(1);}
+</script>
+</body>
+</html>
